@@ -33,7 +33,7 @@ button{font-family:inherit;cursor:pointer}
 .rank .next{font-size:13px;opacity:.85;margin-top:4px}
 
 main{padding:20px 24px 8px}
-.logo{background:#d9d9d9;aspect-ratio:342/266;display:flex;align-items:center;justify-content:center;color:#999;font-weight:700;margin-bottom:22px}
+.logo{margin:4px -6px 18px;text-align:center}.logo img{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 0 rgba(80,20,30,.35))}
 
 /* 折りたたみ */
 details.fold{background:var(--cream);margin-bottom:14px}
@@ -126,7 +126,7 @@ details.hint p{margin:0;padding:0 16px 14px;color:var(--text);font-weight:500;li
   </div>
 
   <main>
-    <div class="logo" id="logo">タイトルロゴ</div>
+    <h1 class="logo"><img id="logo" src="img/logo.png" alt="ひらめき探偵と30のふしぎなナゾ"></h1>
 
     <details class="fold card" id="foldNotice">
       <summary><span class="chev"></span>注意事項</summary>
@@ -176,7 +176,7 @@ details.hint p{margin:0;padding:0 16px 14px;color:var(--text);font-weight:500;li
 
 <script>
 /* ===== 差し替えはここだけ ===== */
-const TITLE = "タイトルロゴ";
+const TITLE = "ひらめき探偵と30のふしぎなナゾ";
 const NOTICE = [
   "参加は無料です。開催期間：〇月〇日〜〇月〇日",
   "館内では走らず、ほかのお客様のご迷惑にならないようお楽しみください。",
@@ -285,7 +285,7 @@ const shareHTML = () => {
 };
 
 /* 初期表示 */
-document.getElementById("logo").textContent = TITLE;
+document.getElementById("logo").alt = TITLE;
 document.getElementById("prologue").textContent = PROLOGUE;
 document.getElementById("notice").innerHTML = NOTICE.map(t => `<li>${esc(t)}</li>`).join("");
 document.getElementById("footSns").innerHTML = shareHTML();
