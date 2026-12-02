@@ -64,7 +64,7 @@ details[open] > summary .chev{transform:translateY(-3px) rotate(45deg)}
 .grid button{aspect-ratio:1;background:var(--cream);border:4px solid var(--wine);border-radius:8px;font-family:var(--num);font-weight:800;font-size:17px;color:var(--wine);padding:0}
 .grid button.solved{background:var(--gray);border-color:var(--grayline);color:#fff;font-family:"Noto Sans JP",sans-serif;font-weight:900;font-size:20px;text-shadow:0 0 3px rgba(0,0,0,.35)}
 .epilogue{margin-top:26px}
-.epilogue.locked{border:3px dashed rgba(251,242,223,.6);border-radius:12px;color:var(--cream);text-align:center;padding:18px;font-size:13px;font-weight:700}
+.epilogue:empty{display:none}
 .epilogue h3{font-family:var(--head);font-weight:400;color:var(--red);font-size:30px;margin:0 0 10px}
 .ep-end{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px}
 .ep-end::before,.ep-end::after{content:"";width:30px;border-top:1.5px solid var(--ink)}
@@ -189,7 +189,9 @@ const PROLOGUE = `よく晴れた休日。〇〇へ遊びに来たキミを、
 
 「ワン！ ボクは〇〇探偵事務所の所長、コタロウ。
 いま、この館で30もの事件が起きているんだ。
-お願い、新人探偵になって解決してくれないかな？」
+なのに先輩探偵たちはみんな出かけていて、
+事務所にはボクひとり……。
+お願い、見習い探偵になって手伝ってくれないかな？」
 
 こうして、キミの探偵としての初仕事が始まった――。`;
 
@@ -197,8 +199,8 @@ const PROLOGUE = `よく晴れた休日。〇〇へ遊びに来たキミを、
 const RANKS = [
   {at:0,  name:"探偵見習い"},
   {at:3,  name:"探偵駆け出し", story:"「ワン！ もう3つも解決したの？\nキミ、なかなか筋がいいね。\n今日から『探偵駆け出し』を\n名乗っていいよ！」"},
-  {at:10, name:"一人前探偵",   story:"「10件解決！ すごいすごい！\n先輩たちが残した事件ファイルも、\nだいぶ片付いてきたね。\nキミはもう立派な『一人前探偵』だ！」"},
-  {at:20, name:"敏腕探偵",     story:"「20件も！ 館のみんなも\nキミのうわさをしてるよ。\n残りの事件は手ごわいけど、\n『敏腕探偵』のキミなら大丈夫！」"},
+  {at:10, name:"一人前探偵",   story:"「10件解決！ すごいすごい！\n先輩たちがいなくても、\n事件ファイルがどんどん片付いていくよ。\nキミはもう立派な『一人前探偵』だ！」"},
+  {at:20, name:"敏腕探偵",     story:"「20件も！ 館のみんなも\nキミのうわさをしてるよ。\n残りは手ごわい事件ばかりだけど、\n『敏腕探偵』のキミなら大丈夫！」"},
   {at:30, name:"名探偵",       story:"「全部……解決しちゃった！？\nキミこそ、ボクが探していた\n『名探偵』だ！」\n\n画面のいちばん下に\nエピローグが追加されました"}
 ];
 const EPILOGUE = `すべての事件を解決したキミのもとに、
@@ -209,8 +211,9 @@ const EPILOGUE = `すべての事件を解決したキミのもとに、
 先輩探偵たちがキミの腕前を試すために
 用意した“入所試験”だったんだ。」
 
-いつのまにか、まわりには出払って
+いつのまにか、まわりには出かけて
 いたはずの先輩探偵たちの姿。
+じつは、ずっと陰から見守っていたらしい。
 みんな、笑顔で拍手を送って
 くれている。
 
@@ -329,7 +332,7 @@ function render(){
   document.getElementById("rankNext").textContent = nx ? `あと${nx.at - n}問で「${nx.name}」` : "すべての事件を解決！";
   const ep = document.getElementById("epilogue");
   if (n >= CASES.length) { ep.className = "epilogue story paper card"; ep.innerHTML = `<h3>エピローグ</h3>${esc(EPILOGUE)}<div class="ep-end">完全クリア おめでとう！</div>`; }
-  else { ep.className = "epilogue locked"; ep.textContent = "すべての事件を解決すると、ここに物語の続きが現れる…"; }
+  else { ep.className = "epilogue"; ep.textContent = ""; }
 }
 
 /* ポップアップ */
