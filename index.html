@@ -368,7 +368,7 @@ function render(){
   document.getElementById("rankName").textContent = rankOf(n).name;
   const nx = nextRank(n);
   document.getElementById("rankNext").textContent = !nx ? "すべての事件を解決！"
-    : n >= nx.at ? `最後の事件を解決して「${nx.name}」` : `あと${nx.at - n}問で「${nx.name}」`;
+    : n >= nx.at ? `最後の事件を解決して「${nx.name}」` : n < FINAL_UNLOCK && nx.at === FINAL_UNLOCK && nx.final ? `あと${FINAL_UNLOCK - n}問で「最後の事件」が登場` : `あと${nx.at - n}問で「${nx.name}」`;
   const fb = document.getElementById("finalBtn");
   if (finalSolved) { fb.className = "final-btn solved"; fb.innerHTML = "済　最後の事件<small>タップで答えと解説を見る</small>"; }
   else if (finalOpen()) { fb.className = "final-btn"; fb.innerHTML = "最後の事件<small>解決するとクリア！</small>"; }
