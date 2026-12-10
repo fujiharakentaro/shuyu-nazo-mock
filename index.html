@@ -63,6 +63,10 @@ details[open] > summary .chev{transform:translateY(-3px) rotate(45deg)}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 .grid button{aspect-ratio:1;background:var(--cream);border:4px solid var(--wine);border-radius:8px;font-family:var(--num);font-weight:800;font-size:17px;color:var(--wine);padding:0}
 .grid button.solved{background:var(--gray);border-color:var(--grayline);color:#fff;font-family:"Noto Sans JP",sans-serif;font-weight:900;font-size:20px;text-shadow:0 0 3px rgba(0,0,0,.35)}
+.final-btn{display:block;width:100%;margin-top:14px;padding:14px;border:4px solid var(--wine);border-radius:10px;background:var(--red);color:var(--cream);font-weight:900;font-size:18px;line-height:1.3}
+.final-btn small{display:block;font-size:12.5px;font-weight:700;opacity:.9}
+.final-btn.locked{background:var(--gray);border-color:var(--grayline);color:#fff}
+.final-btn.solved{background:var(--cream);color:var(--wine)}
 .epilogue{margin-top:26px}
 .epilogue:empty{display:none}
 .epilogue h3{font-family:var(--head);font-weight:400;color:var(--red);font-size:30px;margin:0 0 10px}
@@ -139,6 +143,7 @@ details.hint p{margin:0;padding:0 16px 14px;color:var(--text);font-weight:500;li
           <li><div class="h"><span class="step">1</span>館内に30の謎が隠れている！</div><p>あちこちに謎のパネルが設置されています。</p></li>
           <li><div class="h"><span class="step">2</span>番号ボタンをタップして場所をチェック</div><p>謎がある場所がわかります。困ったらヒントも見られます。</p></li>
           <li><div class="h"><span class="step">3</span>答えがわかったら画面下の解答欄へ</div><p>正解すると事件解決！ボタンに「済」がつき、もう一度タップすると解説が見られます。</p></li>
+          <li><div class="h"><span class="step">4</span>10問解決すると「最後の事件」が登場！</div><p>最後の事件を解決したらクリア！ さらに30問ぜんぶ解決をめざそう。</p></li>
         </ol>
       </div>
     </details>
@@ -155,7 +160,9 @@ details.hint p{margin:0;padding:0 16px 14px;color:var(--text);font-weight:500;li
       </div>
     </div>
     <div class="grid" id="grid"></div>
+    <button type="button" class="final-btn" id="finalBtn"></button>
 
+    <div class="epilogue" id="ending"></div>
     <div class="epilogue" id="epilogue"></div>
   </main>
 
@@ -195,13 +202,38 @@ const PROLOGUE = `よく晴れた休日。〇〇へ遊びに来たキミを、
 
 こうして、キミの探偵としての初仕事が始まった――。`;
 
-// 称号：at 問解決でこの称号になる。story は昇格したときに出るシナリオ（0問の称号は出ない）
+// 最後の事件：FINAL_UNLOCK 問解決で登場、解決するといったんクリア（称号「一人前探偵」）
+const FINAL_UNLOCK = 10;
+const FINAL = {
+  answers: ["さいご"],   // ★ダミー。最後の謎の答えが決まったら差し替え
+  img: "",              // 最後の謎の画像パス。未指定ならダミー
+  place: {img:"dummy", text:"（最後の謎の場所／出し方がここに入ります）"},
+  hints: ["ここにヒントが入ります（ダミー）。", "もっと答えに近いヒントが入ります（ダミー）。"],
+  kaisetsu: "",
+  unlockStory: "「ワン！ 10件も解決したキミに、\nとっておきの事件ファイルを渡すよ。\n\nこれは、この館でいちばん大きな事件。\nこれを解決できたら、キミを\n『一人前探偵』と認めよう！」",
+  ending: `最後の事件を解決したキミのもとに、
+コタロウがしっぽをふって駆け寄ってきた。
+
+「ワン！ すごいすごい！
+キミはもう見習いじゃない、
+立派な『一人前探偵』だよ！」
+
+コタロウは事務所の奥から、
+一枚のカードをくわえてきた。
+
+「はい、探偵認定証！
+……でもね、館にはまだ
+解かれていない事件が残っているみたい。
+ぜんぶ解決したら、なにかが起きるかも……？」`
+};
+
+// 称号：at 問解決（final:true なら最後の事件の解決も必要）でこの称号になる。story は昇格したときに出るシナリオ
 const RANKS = [
   {at:0,  name:"探偵見習い"},
   {at:3,  name:"探偵駆け出し", story:"「ワン！ もう3つも解決したの？\nキミ、なかなか筋がいいね。\n今日から『探偵駆け出し』を\n名乗っていいよ！」"},
-  {at:10, name:"一人前探偵",   story:"「10件解決！ すごいすごい！\n先輩たちがいなくても、\n事件ファイルがどんどん片付いていくよ。\nキミはもう立派な『一人前探偵』だ！」"},
-  {at:20, name:"敏腕探偵",     story:"「20件も！ 館のみんなも\nキミのうわさをしてるよ。\n残りは手ごわい事件ばかりだけど、\n『敏腕探偵』のキミなら大丈夫！」"},
-  {at:30, name:"名探偵",       story:"「全部……解決しちゃった！？\nキミこそ、ボクが探していた\n『名探偵』だ！」\n\n画面のいちばん下に\nエピローグが追加されました"}
+  {at:FINAL_UNLOCK, final:true, name:"一人前探偵"},
+  {at:20, final:true, name:"敏腕探偵",     story:"「20件も！ 館のみんなも\nキミのうわさをしてるよ。\n残りは手ごわい事件ばかりだけど、\n『敏腕探偵』のキミなら大丈夫！」"},
+  {at:30, final:true, name:"名探偵",       story:"「全部……解決しちゃった！？\nキミこそ、ボクが探していた\n『名探偵』だ！」\n\n画面のいちばん下に\nエピローグが追加されました"}
 ];
 const EPILOGUE = `すべての事件を解決したキミのもとに、
 コタロウが駆け寄ってきた。
@@ -267,6 +299,11 @@ const KEY = "shuyu-nazo-solved";
 let solved = new Set();
 try { solved = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch(e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...solved])); } catch(e) {} };
+const FKEY = "shuyu-nazo-final";
+let finalSolved = false;
+try { finalSolved = localStorage.getItem(FKEY) === "1"; } catch(e) {}
+const saveFinal = () => { try { localStorage.setItem(FKEY, "1"); } catch(e) {} };
+const finalOpen = () => solved.size >= FINAL_UNLOCK;
 
 const pad = n => String(n).padStart(2,"0");
 const norm = s => s.normalize("NFKC").toLowerCase()
@@ -274,8 +311,9 @@ const norm = s => s.normalize("NFKC").toLowerCase()
   .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0)-0x60));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const stars = n => "★".repeat(n) + "☆".repeat(5-n);
-const rankOf = n => RANKS.filter(r => n >= r.at).pop();
-const nextRank = n => RANKS.find(r => r.at > n);
+const reached = (r, n, f) => n >= r.at && (!r.final || f);
+const rankOf = (n, f = finalSolved) => RANKS.filter(r => reached(r, n, f)).pop();
+const nextRank = (n, f = finalSolved) => RANKS.find(r => !reached(r, n, f));
 
 const shareHTML = () => {
   const u = encodeURIComponent(location.href.split("#")[0]), t = encodeURIComponent(SHARE_TEXT);
@@ -329,9 +367,17 @@ function render(){
   document.getElementById("count").textContent = n;
   document.getElementById("rankName").textContent = rankOf(n).name;
   const nx = nextRank(n);
-  document.getElementById("rankNext").textContent = nx ? `あと${nx.at - n}問で「${nx.name}」` : "すべての事件を解決！";
+  document.getElementById("rankNext").textContent = !nx ? "すべての事件を解決！"
+    : n >= nx.at ? `最後の事件を解決して「${nx.name}」` : `あと${nx.at - n}問で「${nx.name}」`;
+  const fb = document.getElementById("finalBtn");
+  if (finalSolved) { fb.className = "final-btn solved"; fb.innerHTML = "済　最後の事件<small>タップで答えと解説を見る</small>"; }
+  else if (finalOpen()) { fb.className = "final-btn"; fb.innerHTML = "最後の事件<small>解決するとクリア！</small>"; }
+  else { fb.className = "final-btn locked"; fb.innerHTML = `🔒 最後の事件<small>あと${FINAL_UNLOCK - n}問解決で登場</small>`; }
+  const en = document.getElementById("ending");
+  if (finalSolved) { en.className = "epilogue story paper card"; en.innerHTML = `<h3>エンディング</h3>${esc(FINAL.ending)}<div class="ep-end">クリア おめでとう！</div>`; }
+  else { en.className = "epilogue"; en.textContent = ""; }
   const ep = document.getElementById("epilogue");
-  if (n >= CASES.length) { ep.className = "epilogue story paper card"; ep.innerHTML = `<h3>エピローグ</h3>${esc(EPILOGUE)}<div class="ep-end">完全クリア おめでとう！</div>`; }
+  if (n >= CASES.length && finalSolved) { ep.className = "epilogue story paper card"; ep.innerHTML = `<h3>エピローグ</h3>${esc(EPILOGUE)}<div class="ep-end">完全クリア おめでとう！</div>`; }
   else { ep.className = "epilogue"; ep.textContent = ""; }
 }
 
@@ -370,6 +416,26 @@ function showCase(i){
   }
 }
 
+const finalKaisetsu = () => FINAL.kaisetsu ? `<img class="photo" src="${FINAL.kaisetsu}" alt="解説">` : ph("解説画像");
+function showFinal(){
+  if (finalSolved) {
+    open(`<div class="no-row"><span class="no">最後の事件</span><span class="badge">解決済み</span></div>
+      <div class="answer">答え：${esc(FINAL.answers[0])}</div>
+      <div class="sec-h">解説</div>${finalKaisetsu()}`);
+  } else if (!finalOpen()) {
+    open(`<div class="big sm">まだ開けない<br>事件ファイルだ…</div><p class="sub">事件を${FINAL_UNLOCK}問解決すると登場します。<br>あと${FINAL_UNLOCK - solved.size}問！</p>`);
+  } else {
+    open(`<div class="no-row"><span class="no">最後の事件</span></div>
+      ${FINAL.img ? `<img class="photo" src="${FINAL.img}" alt="最後の謎">` : ph("最後の謎")}
+      <div class="sec-h">場所</div>${placeHTML({place:FINAL.place})}
+      ${FINAL.hints.map((h,k)=>`<details class="hint card"><summary><span class="chev"></span>ヒント${k+1}</summary><p>${esc(h)}</p></details>`).join("")}`);
+  }
+}
+document.getElementById("finalBtn").onclick = showFinal;
+const unlockHTML = () => `<div class="pill-red">最後の事件が登場！</div>
+  <div class="big sm">事件ファイルが<br>届いた！</div>
+  <div class="rank-story">${esc(FINAL.unlockStory)}</div>`;
+
 const rankHTML = r => `<div class="pill-red">称号アップ！</div>
   <div class="big sm">「${esc(r.name)}」<br>になった！</div>
   <div class="rank-story">${esc(r.story)}</div>
@@ -382,7 +448,20 @@ document.getElementById("form").onsubmit = e => {
   if (!v) return;
   const i = CASES.findIndex(c => c.answers.some(a => norm(a) === v));
   queue = [];
-  if (i < 0) {
+  const isFinal = finalOpen() && FINAL.answers.some(a => norm(a) === v);
+  if (isFinal && finalSolved) {
+    open(`<div class="big sm">この事件は<br>すでに解決済み</div><p class="sub">最後の事件</p>`);
+  } else if (isFinal) {
+    finalSolved = true; saveFinal(); render();
+    const after = rankOf(solved.size);
+    queue.push(`<div class="pill-red">クリア！</div>
+      <div class="big sm">「一人前探偵」<br>になった！</div>
+      <div class="rank-story">${esc(FINAL.ending)}</div>
+      ${ph("探偵認定証")}
+      <div class="sns">${shareHTML()}</div>`);
+    if (after.name !== "一人前探偵" && after.story) queue.push(rankHTML(after));
+    open(`<div class="big">正解！</div>${finalKaisetsu()}<button class="next-btn" type="button">つづきを見る</button>`);
+  } else if (i < 0) {
     open(`<div class="big">ちがうようだ…</div><p class="sub">もう一度考えてみよう。</p>`);
   } else if (solved.has(i)) {
     open(`<div class="big sm">この事件は<br>すでに解決済み</div><p class="sub">No.${pad(i+1)}</p>`);
@@ -392,9 +471,11 @@ document.getElementById("form").onsubmit = e => {
     const after = rankOf(solved.size);
     const up = after !== before && after.story;
     if (up) queue.push(rankHTML(after));
+    const unlocked = solved.size === FINAL_UNLOCK && !finalSolved;
+    if (unlocked) queue.push(unlockHTML());
     open(`<div class="big">正解！</div>
       ${kaisetsuHTML(CASES[i])}
-      ${up ? `<button class="next-btn" type="button">つづきを見る</button>` : ""}`);
+      ${up || unlocked ? `<button class="next-btn" type="button">つづきを見る</button>` : ""}`);
   }
   input.value = ""; input.blur();
 };
