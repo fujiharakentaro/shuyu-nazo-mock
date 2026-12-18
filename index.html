@@ -65,6 +65,8 @@ details[open] > summary .chev{transform:translateY(-3px) rotate(45deg)}
 .grid button.solved{background:var(--gray);border-color:var(--grayline);color:#fff;font-family:"Noto Sans JP",sans-serif;font-weight:900;font-size:20px;text-shadow:0 0 3px rgba(0,0,0,.35)}
 .final-card{margin-top:14px;padding:18px 16px;text-align:center}
 .final-card .no-row{margin-right:0}
+.final-card .photo.prob{width:calc(100% + 24px);max-width:none;margin:0 -12px 12px;border-radius:4px}
+.final-card{padding-left:12px !important;padding-right:12px !important}
 .final-btn{display:block;width:100%;margin-top:14px;padding:14px;border:4px solid var(--wine);border-radius:10px;background:var(--red);color:var(--cream);font-weight:900;font-size:18px;line-height:1.3}
 .final-btn small{display:block;font-size:12.5px;font-weight:700;opacity:.9}
 .final-btn.locked{background:var(--gray);border-color:var(--grayline);color:#fff}
@@ -437,7 +439,6 @@ function finalHTML(n){
       <div class="sec-h">解説</div>${finalKaisetsu()}</div>`;
   return `<div class="final-card paper card">
       <div class="no-row"><span class="no">最後の事件</span></div>
-      <p class="sub">解決するとクリア！ 答えは画面下の解答欄へ。</p>
       ${probHTML(FINAL)}
       ${FINAL.hints.map((h,k)=>`<details class="hint card"><summary><span class="chev"></span>ヒント${k+1}</summary><p>${esc(h)}</p></details>`).join("")}</div>`;
 }
