@@ -67,6 +67,9 @@ details[open] > summary .chev{transform:translateY(-3px) rotate(45deg)}
 .final-btn small{display:block;font-size:12.5px;font-weight:700;opacity:.9}
 .final-btn.locked{background:var(--gray);border-color:var(--grayline);color:#fff}
 .final-btn.solved{background:var(--cream);color:var(--wine)}
+.photo.prob{margin-bottom:10px;border:2px solid var(--wine)}
+.kai-text{text-align:left;font-weight:500;line-height:1.7;margin:0;background:#fff;border-radius:8px;padding:12px}
+.debug{text-align:center;padding:0 0 16px}.debug button{background:none;border:1.5px dashed var(--cream);color:var(--cream);border-radius:6px;padding:6px 12px;font-size:12px}
 .epilogue{margin-top:26px}
 .epilogue:empty{display:none}
 .epilogue h3{font-family:var(--head);font-weight:400;color:var(--red);font-size:30px;margin:0 0 10px}
@@ -170,6 +173,7 @@ details.hint p{margin:0;padding:0 16px 14px;color:var(--text);font-weight:500;li
     <div class="sns" id="footSns"></div>
     <div class="org">NAZO×NAZO<br>劇団（ロゴ）</div>
   </footer>
+  <div class="debug"><button type="button" id="resetBtn">【デバッグ用】進み具合をリセット</button></div>
 </div>
 
 <div class="answerbar">
@@ -205,11 +209,12 @@ const PROLOGUE = `よく晴れた休日。〇〇へ遊びに来たキミを、
 // 最後の事件：FINAL_UNLOCK 問解決で登場、解決するといったんクリア（称号「一人前探偵」）
 const FINAL_UNLOCK = 10;
 const FINAL = {
-  answers: ["さいご"],   // ★ダミー。最後の謎の答えが決まったら差し替え
-  img: "",              // 最後の謎の画像パス。未指定ならダミー
-  place: {img:"dummy", text:"（最後の謎の場所／出し方がここに入ります）"},
+  answers: ["ごじつだん","後日談"],
+  img: "img/nazo/web.jpg",
+  place: {text:"この画面の上の画像がまとめ謎です。"},
   hints: ["ここにヒントが入ります（ダミー）。", "もっと答えに近いヒントが入ります（ダミー）。"],
   kaisetsu: "",
+  kaisetsuText: "上側にあるのは「ごじ（難易度→難易席）」、下側にあるのは「だつじ（ラリー→ラー、挑戦してみよう→挑戦しみよう）」です。よって答えは「ごじつだん」です。",
   unlockStory: "「ワン！ 10件も解決したキミに、\nとっておきの事件ファイルを渡すよ。\n\nこれは、この館でいちばん大きな事件。\nこれを解決できたら、キミを\n『一人前探偵』と認めよう！」",
   ending: `最後の事件を解決したキミのもとに、
 コタロウがしっぽをふって駆け寄ってきた。
@@ -230,7 +235,7 @@ const FINAL = {
 // 称号：at 問解決（final:true なら最後の事件の解決も必要）でこの称号になる。story は昇格したときに出るシナリオ
 const RANKS = [
   {at:0,  name:"探偵見習い"},
-  {at:3,  name:"探偵駆け出し", story:"「ワン！ もう3つも解決したの？\nキミ、なかなか筋がいいね。\n今日から『探偵駆け出し』を\n名乗っていいよ！」"},
+  {at:4,  name:"探偵駆け出し", story:"「ワン！ もう4つも解決したの？\nキミ、なかなか筋がいいね。\n今日から『探偵駆け出し』を\n名乗っていいよ！」"},
   {at:FINAL_UNLOCK, final:true, name:"一人前探偵"},
   {at:20, final:true, name:"敏腕探偵",     story:"「20件も！ 館のみんなも\nキミのうわさをしてるよ。\n残りは手ごわい事件ばかりだけど、\n『敏腕探偵』のキミなら大丈夫！」"},
   {at:30, final:true, name:"名探偵",       story:"「全部……解決しちゃった！？\nキミこそ、ボクが探していた\n『名探偵』だ！」\n\n画面のいちばん下に\nエピローグが追加されました"}
@@ -270,7 +275,7 @@ const ANSWERS = [
   ["ムース"],["くすりばこ","薬箱","くすり箱","薬ばこ"],["いじん","偉人","異人"],["さんかしょう","三箇所","三か所","3か所","3箇所","さんかしょ"],
   // ★5
   ["かいだん","階段","怪談"],["ひとみ","瞳"],["さくら","桜"],["せん","線","千","栓"],["MAP","マップ"],
-  ["資産","しさん"],["かくめい","革命"],["DRIP","ドリップ"]
+  ["資産","しさん"],["かくめい","革命"],["ROOM","ルーム"]
 ];
 // 難易度（1〜5、画像の星の数）と階（場所順の並び替えにも使う）。階はいまはダミー
 const DIFFS  = [1,1,1,1,1,1,1,1,1, 2,2,2,2, 3,3,3,3,3, 4,4,4,4, 5,5,5,5,5,5,5,5];
@@ -284,6 +289,10 @@ const PLACES = {
 const DEFAULT_PLACE = {img:"dummy"};
 const HINTS = { 1: ["左右で同じ並べ方をしているよ。", "左は「くみ」が6つ、右はランタンが…？"] };
 const KAISETSU = {};   // 解説画像のパス。未指定ならダミー
+// 解説テキスト（小謎パッケージ解説3.docx より）。画像がないときはこれを出す
+const KAISETSU_TEXT = {"1": "名札で「ハ」が書かれているので「はなふだ」です。ランプで「ト」が書かれているので「トランプ」になりこれが答えです。", "2": "上は赤い「ろ」なので「あ」「カイロ」となっていました。同様に下は青い「る」なので「あ」「オイル」となり、答えは「オイル」です。", "3": "左のイラストは鬼です。頭に生えているのは「つの」、口に生えているものは「きば」なので左から一文字ずつ当てはめます。黄色矢印を辿ると答えは「つばさ」です。", "4": "上の丸には四角で囲まれたイラストにまつわる同士が入ります。目薬、傘、将棋は「さす」、釘、注射、ピストルは「うつ」、相撲、写真、メモは「とる」です。青数字を順に読むと「つる」になり、赤数字を順に読むと「さとう」になります。", "5": "高いところからボールと卵を落とした状態を考えます。ボールは「はずむ」卵は「われる」が入ります。よって答えは「パズル」です。", "6": "「わだい」の「だい」が「くせい」になるので「わくせい」が答えです。", "7": "サイコロでいちばん大きな数は「ろく」。驚かれる様子を「すご」と表すと答えは「すごろく（すごっ！６！）」です。", "8": "雲の形、カニのはさみの大きさ、ウミウシの位置が違います。違うマスの文字を上から読むと「みなと」です。", "9": "「くるま」が「くるま」で「くるま」っている（車が来るまでくるまっている）と入ります。", "10": "それぞれ昔話を表しています。桃の中にいた男の子は「ももたろう」で竹の中にいた女の子は「かぐやひめ」です。よって答えは「うめ」です。", "11": "上のイラストを漢字にして左半分（部首）の部分を答えます。「絵」は「糸」、「服」は「月」になり、「駅」は「馬」になります。", "12": "唇を赤くするものは「くちべに」、潤いを持たせるのは「リップクリーム」です。よって答えは「チーク」です。", "13": "赤矢印は「じょうはんしん」と「かはんしん」に分かれていて、矢印に書かれている数字を拾うので「うし」と「しか」になります。青矢印は「ひだりはんしん」と「みぎはんしん」に分かれていて数字を読むと「はり」と「みしん」です。よって答えは「みしん」です。", "14": "左の動詞を命令形にします。「いく」は「いけ」、「する」は「しろ」になります。「くる」は「こい」になるのでこれが答えです。", "15": "左の4文字のイラストを点はそのまま、線は伸ばし棒に変えます。ハンドルはハードル、クレヨンはクレーン、マラカスはマーカーになりこれが答えです。", "16": "上のイラストは「ぶた」「たか」「かい」「いぬ」であり、左から右は「しりとり」順、右から左は「ごじゅうおん」順になります。よって答えは「りゅう」です。", "17": "「メ」が「ン」を論破しているので「メロンパン」です。", "18": "イラストの鷹は「能ある鷹」なので「つめ」を隠しています。よって答えは「はつめい」です。", "19": "アイスクリームを一文字ずつ当てはめます。各味の文字を垂れているアイスの数の順に読みます。バニラは「くすり」、抹茶は「あくむ」、いちごは「ありくい」になり、チョコは「ムース」になります。", "20": "上から「おやつ」、「いなか」を表しており、数字は1から順におや（指）、ひとさし（指）、なか（指）、くすり（指）、こ（指）を示していました。よって答えは「くすりばこ」です。", "21": "上の文の中で、上の文自体が指す文字を抜き出します。「いちばんひだり」の一番左は「い」、「みぎはじ」の右端は「じ」、「どまんなか」のど真ん中は「ん」であり、これを読むと「偉人」になります。", "22": "3か所に「う」が書かれているので「さんかしょう（3か所「う」）」です。", "23": "６～０まで「かうんとだうん」で数字が進んでいます。数字に一文字ずつ当てはめると「６い２０」は「かいだん」になります。", "24": "手のイラストがありますが、指の数で読む文字が決まります。右手なら「みぎ」、左手なら「ひだり」から文字を読みます。「か」と右手の２でとなり「かぎ」、左手の３と「す」で「りす」となります。よって左手の１と「と」と右手の１で「ひとみ」となり、これが答えです。", "25": "矢印の向きがその方向にある壁の色の名前、矢印の数がその色の何文字目を読むかを表していました。右に二つ、上に一つの場合は「みどり」の「ど」、「あか」の「あ」で「どあ」になります。よって左に三つ、下に一つ、左に二つは「むらさき」の「さ」、「くろ」の「く」、「むらさき」の「ら」で「さくら」になります。", "26": "左のイラストは「あみ」「おり」「むし」「けん」です。赤い部分は「あおむけ」であり、これをひっくり返すと「うつぶせ」になります。イラストはそれぞれ「うみ」「つり」「ぶし」に変わっており、「けん」は「せん」になります。", "27": "一日の空の色を表しています。左半分は「AM」、右半分は「PM」です。よって答えは「MAP」です。", "28": "前の文字と次の文字で五十音順でいくつ離れているかを考えます。「しせつ」は「し」と「せ」は２つ、「せ」と「つ」は４つ離れているので２と４で「にし」になります。「かそち」は９つと２つなので「くに」です。「せつな」は４つと３つなので「しさん」です。", "29": "「いっかくめのいっかくめ（「イッカクメ」の一画目）」が入ります。答えは「かくめい」です。", "30": "上と下のアルファベットを組み合わせるとドレミファソラ…と音階になります。数字の場所を順に読むと「ROOM」になります。"};
+// 問題画像（デバッグ用：パネルを館内に置く代わりに画面で見せる）
+const PROBLEM_IMG = n => `img/nazo/${String(n).padStart(2,"0")}.jpg`;
 const SHARE_TEXT = "リアル謎解きラリーに挑戦中！";
 /* ============================ */
 
@@ -292,6 +301,8 @@ const CASES = ANSWERS.map((answers,i)=>({
   place: PLACES[i+1] || DEFAULT_PLACE,
   hints: HINTS[i+1] || ["ここにヒントが入ります（ダミー）。", "もっと答えに近いヒントが入ります（ダミー）。"],
   kaisetsu: KAISETSU[i+1] || "",
+  kaisetsuText: KAISETSU_TEXT[i+1] || "",
+  img: PROBLEM_IMG(i+1),
   answers
 }));
 
@@ -398,29 +409,34 @@ function placeHTML(c){
   const img = p.img === "dummy" ? ph("設置場所の写真") : `<img class="photo" src="${p.img}" alt="設置場所">`;
   return `<div class="place">${img}${p.text ? `<div class="cap">${br(p.text)}</div>` : ""}</div>`;
 }
-const kaisetsuHTML = c => c.kaisetsu ? `<img class="photo" src="${c.kaisetsu}" alt="解説">` : ph("解説画像");
+const kaisetsuHTML = c => c.kaisetsu ? `<img class="photo" src="${c.kaisetsu}" alt="解説">`
+  : c.kaisetsuText ? `<p class="kai-text">${esc(c.kaisetsuText)}</p>` : ph("解説画像");
+const probHTML = c => `<img class="photo prob" src="${c.img}" alt="問題">`;
 
 function showCase(i){
   const c = CASES[i], n = i+1;
   if (solved.has(i)) {
     open(`<div class="no-row"><span class="no">No.${pad(n)}</span><span class="badge">解決済み</span></div>
       ${tagsHTML(c)}
+      ${probHTML(c)}
       <div class="answer">答え：${esc(c.answers[0])}</div>
       <div class="sec-h">解説</div>${kaisetsuHTML(c)}
       <div class="sec-h">設置場所</div>${placeHTML(c)}`);
   } else {
     open(`<div class="no-row"><span class="no">No.${pad(n)}</span></div>
       ${tagsHTML(c)}
-      ${placeHTML(c)}
+      ${probHTML(c)}
+      <div class="sec-h">設置場所</div>${placeHTML(c)}
       ${c.hints.map((h,k)=>`<details class="hint card"><summary><span class="chev"></span>ヒント${k+1}</summary><p>${esc(h)}</p></details>`).join("")}`);
   }
 }
 
-const finalKaisetsu = () => FINAL.kaisetsu ? `<img class="photo" src="${FINAL.kaisetsu}" alt="解説">` : ph("解説画像");
+const finalKaisetsu = () => kaisetsuHTML(FINAL);
 function showFinal(){
   if (finalSolved) {
     open(`<div class="no-row"><span class="no">最後の事件</span><span class="badge">解決済み</span></div>
-      <div class="answer">答え：${esc(FINAL.answers[0])}</div>
+      ${probHTML(FINAL)}
+      <div class="answer">答え：${esc(FINAL.answers[1])}（${esc(FINAL.answers[0])}）</div>
       <div class="sec-h">解説</div>${finalKaisetsu()}`);
   } else if (!finalOpen()) {
     open(`<div class="big sm">まだ開けない<br>事件ファイルだ…</div><p class="sub">事件を${FINAL_UNLOCK}問解決すると登場します。<br>あと${FINAL_UNLOCK - solved.size}問！</p>`);
@@ -480,6 +496,11 @@ document.getElementById("form").onsubmit = e => {
   input.value = ""; input.blur();
 };
 
+document.getElementById("resetBtn").onclick = () => {
+  if (!confirm("進み具合をリセットしますか？")) return;
+  try { localStorage.removeItem(KEY); localStorage.removeItem(FKEY); } catch(e) {}
+  solved = new Set(); finalSolved = false; render(); scrollTo(0,0);
+};
 render();
 </script>
 </body>
