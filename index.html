@@ -63,6 +63,8 @@ details[open] > summary .chev{transform:translateY(-3px) rotate(45deg)}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 .grid button{aspect-ratio:1;background:var(--cream);border:4px solid var(--wine);border-radius:8px;font-family:var(--num);font-weight:800;font-size:17px;color:var(--wine);padding:0}
 .grid button.solved{background:var(--gray);border-color:var(--grayline);color:#fff;font-family:"Noto Sans JP",sans-serif;font-weight:900;font-size:20px;text-shadow:0 0 3px rgba(0,0,0,.35)}
+.final-card{margin-top:14px;padding:18px 16px;text-align:center}
+.final-card .no-row{margin-right:0}
 .final-btn{display:block;width:100%;margin-top:14px;padding:14px;border:4px solid var(--wine);border-radius:10px;background:var(--red);color:var(--cream);font-weight:900;font-size:18px;line-height:1.3}
 .final-btn small{display:block;font-size:12.5px;font-weight:700;opacity:.9}
 .final-btn.locked{background:var(--gray);border-color:var(--grayline);color:#fff}
@@ -163,7 +165,7 @@ details.hint p{margin:0;padding:0 16px 14px;color:var(--text);font-weight:500;li
       </div>
     </div>
     <div class="grid" id="grid"></div>
-    <button type="button" class="final-btn" id="finalBtn"></button>
+    <div id="finalBox"></div>
 
     <div class="epilogue" id="ending"></div>
     <div class="epilogue" id="epilogue"></div>
@@ -206,12 +208,11 @@ const PROLOGUE = `よく晴れた休日。〇〇へ遊びに来たキミを、
 
 こうして、キミの探偵としての初仕事が始まった――。`;
 
-// 最後の事件：FINAL_UNLOCK 問解決で登場、解決するといったんクリア（称号「一人前探偵」）
+// 最後の事件：館内のパネルではなくwebだけで出る謎。FINAL_UNLOCK 問解決で事件ファイルの下に登場、解決するといったんクリア（称号「一人前探偵」）
 const FINAL_UNLOCK = 10;
 const FINAL = {
   answers: ["ごじつだん","後日談"],
   img: "img/nazo/web.jpg",
-  place: {text:"この画面の上の画像がまとめ謎です。"},
   hints: ["ボード全体を見てみましょう。", "ほかのボードとも見比べてみましょう。何か違うところがあります。"],
   kaisetsu: "",
   kaisetsuText: "上側にあるのは「ごじ（難易度→難易席）」、下側にあるのは「だつじ（ラリー→ラー、挑戦してみよう→挑戦しみよう）」です。よって答えは「ごじつだん」です。",
@@ -378,10 +379,7 @@ function render(){
   const nx = nextRank(n);
   document.getElementById("rankNext").textContent = !nx ? "すべての事件を解決！"
     : n >= nx.at ? `最後の事件を解決して「${nx.name}」` : n < FINAL_UNLOCK && nx.at === FINAL_UNLOCK && nx.final ? `あと${FINAL_UNLOCK - n}問で「最後の事件」が登場` : `あと${nx.at - n}問で「${nx.name}」`;
-  const fb = document.getElementById("finalBtn");
-  if (finalSolved) { fb.className = "final-btn solved"; fb.innerHTML = "済　最後の事件<small>タップで答えと解説を見る</small>"; }
-  else if (finalOpen()) { fb.className = "final-btn"; fb.innerHTML = "最後の事件<small>解決するとクリア！</small>"; }
-  else { fb.className = "final-btn locked"; fb.innerHTML = `🔒 最後の事件<small>あと${FINAL_UNLOCK - n}問解決で登場</small>`; }
+  document.getElementById("finalBox").innerHTML = finalHTML(n);
   const en = document.getElementById("ending");
   if (finalSolved) { en.className = "epilogue story paper card"; en.innerHTML = `<h3>エンディング</h3>${esc(FINAL.ending)}<div class="ep-end">クリア おめでとう！</div>`; }
   else { en.className = "epilogue"; en.textContent = ""; }
@@ -429,22 +427,20 @@ function showCase(i){
 }
 
 const finalKaisetsu = () => kaisetsuHTML(FINAL);
-function showFinal(){
-  if (finalSolved) {
-    open(`<div class="no-row"><span class="no">最後の事件</span><span class="badge">解決済み</span></div>
+// 最後の事件：事件ファイルの下にそのまま表示（タップで開くのではない）
+function finalHTML(n){
+  if (!finalOpen()) return `<div class="final-btn locked">🔒 最後の事件<small>あと${FINAL_UNLOCK - n}問解決で登場</small></div>`;
+  if (finalSolved) return `<div class="final-card paper card">
+      <div class="no-row"><span class="no">最後の事件</span><span class="badge">解決済み</span></div>
       ${probHTML(FINAL)}
       <div class="answer">答え：${esc(FINAL.answers[1])}（${esc(FINAL.answers[0])}）</div>
-      <div class="sec-h">解説</div>${finalKaisetsu()}`);
-  } else if (!finalOpen()) {
-    open(`<div class="big sm">まだ開けない<br>事件ファイルだ…</div><p class="sub">事件を${FINAL_UNLOCK}問解決すると登場します。<br>あと${FINAL_UNLOCK - solved.size}問！</p>`);
-  } else {
-    open(`<div class="no-row"><span class="no">最後の事件</span></div>
-      ${FINAL.img ? `<img class="photo" src="${FINAL.img}" alt="最後の謎">` : ph("最後の謎")}
-      <div class="sec-h">場所</div>${placeHTML({place:FINAL.place})}
-      ${FINAL.hints.map((h,k)=>`<details class="hint card"><summary><span class="chev"></span>ヒント${k+1}</summary><p>${esc(h)}</p></details>`).join("")}`);
-  }
+      <div class="sec-h">解説</div>${finalKaisetsu()}</div>`;
+  return `<div class="final-card paper card">
+      <div class="no-row"><span class="no">最後の事件</span></div>
+      <p class="sub">解決するとクリア！ 答えは画面下の解答欄へ。</p>
+      ${probHTML(FINAL)}
+      ${FINAL.hints.map((h,k)=>`<details class="hint card"><summary><span class="chev"></span>ヒント${k+1}</summary><p>${esc(h)}</p></details>`).join("")}</div>`;
 }
-document.getElementById("finalBtn").onclick = showFinal;
 const unlockHTML = () => `<div class="pill-red">最後の事件が登場！</div>
   <div class="big sm">事件ファイルが<br>届いた！</div>
   <div class="rank-story">${esc(FINAL.unlockStory)}</div>`;
