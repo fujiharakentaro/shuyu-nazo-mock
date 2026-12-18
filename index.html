@@ -68,7 +68,7 @@ details[open] > summary .chev{transform:translateY(-3px) rotate(45deg)}
 .final-btn.locked{background:var(--gray);border-color:var(--grayline);color:#fff}
 .final-btn.solved{background:var(--cream);color:var(--wine)}
 .photo.prob{margin-bottom:10px;border:2px solid var(--wine)}
-.kai-text{text-align:left;font-weight:500;line-height:1.7;margin:0;background:#fff;border-radius:8px;padding:12px}
+.kai-text{margin-top:10px !important;text-align:left;font-weight:500;line-height:1.7;margin:0;background:#fff;border-radius:8px;padding:12px}
 .debug{text-align:center;padding:0 0 16px}.debug button{background:none;border:1.5px dashed var(--cream);color:var(--cream);border-radius:6px;padding:6px 12px;font-size:12px}
 .epilogue{margin-top:26px}
 .epilogue:empty{display:none}
@@ -407,8 +407,9 @@ function placeHTML(c){
   const img = p.img === "dummy" ? ph("設置場所の写真") : `<img class="photo" src="${p.img}" alt="設置場所">`;
   return `<div class="place">${img}${p.text ? `<div class="cap">${br(p.text)}</div>` : ""}</div>`;
 }
-const kaisetsuHTML = c => c.kaisetsu ? `<img class="photo" src="${c.kaisetsu}" alt="解説">`
-  : c.kaisetsuText ? `<p class="kai-text">${esc(c.kaisetsuText)}</p>` : ph("解説画像");
+// 解説：画像（未指定なら「解説画像」の枠）＋その下に解説テキスト
+const kaisetsuHTML = c => (c.kaisetsu ? `<img class="photo" src="${c.kaisetsu}" alt="解説">` : ph("解説画像"))
+  + (c.kaisetsuText ? `<p class="kai-text">${esc(c.kaisetsuText)}</p>` : "");
 const probHTML = c => `<img class="photo prob" src="${c.img}" alt="問題">`;
 
 function showCase(i){
