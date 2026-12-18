@@ -151,7 +151,7 @@ details.hint p{margin:0;padding:0 16px 14px;color:var(--text);font-weight:500;li
           <li><div class="h"><span class="step">1</span>館内に30のナゾが隠れている！</div><p>あちこちにナゾのパネルが設置されています。</p></li>
           <li><div class="h"><span class="step">2</span>番号ボタンをタップして場所をチェック</div><p>ナゾがある場所がわかります。困ったらヒントも見られます。</p></li>
           <li><div class="h"><span class="step">3</span>答えがわかったら画面下の解答欄へ</div><p>正解するとナゾ解決！ボタンに「済」がつき、もう一度タップすると解説が見られます。</p></li>
-          <li><div class="h"><span class="step">4</span>10問解くと「番号のないナゾ」が登場！</div><p>番号のないナゾを解いたらクリア！ さらに30問ぜんぶをめざそう。</p></li>
+          <li><div class="h"><span class="step">4</span>10問解くと「No.？？」が登場！</div><p>No.？？を解いたらクリア！ さらに30問ぜんぶをめざそう。</p></li>
         </ol>
       </div>
     </details>
@@ -382,7 +382,7 @@ function render(){
   document.getElementById("rankName").textContent = rankOf(n).name;
   const nx = nextRank(n);
   document.getElementById("rankNext").textContent = !nx ? "すべてのナゾを解決！"
-    : n >= nx.at ? `番号のないナゾを解いて「${nx.name}」` : n < FINAL_UNLOCK && nx.at === FINAL_UNLOCK && nx.final ? `あと${FINAL_UNLOCK - n}問で「番号のないナゾ」が登場` : `あと${nx.at - n}問で「${nx.name}」`;
+    : n >= nx.at ? `No.？？を解いて「${nx.name}」` : n < FINAL_UNLOCK && nx.at === FINAL_UNLOCK && nx.final ? `あと${FINAL_UNLOCK - n}問で「No.？？」が登場` : `あと${nx.at - n}問で「${nx.name}」`;
   document.getElementById("finalBox").innerHTML = finalHTML(n);
   const en = document.getElementById("ending");
   if (finalSolved) { en.className = "epilogue story paper card"; en.innerHTML = `<h3>エンディング</h3>${esc(FINAL.ending)}<div class="ep-end">クリア おめでとう！</div>`; }
@@ -433,18 +433,18 @@ function showCase(i){
 const finalKaisetsu = () => kaisetsuHTML(FINAL);
 // 最後の事件：事件ファイルの下にそのまま表示（タップで開くのではない）
 function finalHTML(n){
-  if (!finalOpen()) return `<div class="final-btn locked">🔒 番号のないナゾ<small>あと${FINAL_UNLOCK - n}問解くと登場</small></div>`;
+  if (!finalOpen()) return `<div class="final-btn locked">🔒 No.？？<small>あと${FINAL_UNLOCK - n}問解くと登場</small></div>`;
   if (finalSolved) return `<div class="final-card">
-      <div class="no-row"><span class="no">番号のないナゾ</span><span class="badge">解決済み</span></div>
+      <div class="no-row"><span class="no">No.？？</span><span class="badge">解決済み</span></div>
       ${probHTML(FINAL)}
       <div class="answer">答え：${esc(FINAL.answers[1])}（${esc(FINAL.answers[0])}）</div>
       <div class="sec-h">解説</div>${finalKaisetsu()}</div>`;
   return `<div class="final-card">
-      <div class="no-row"><span class="no">番号のないナゾ</span></div>
+      <div class="no-row"><span class="no">No.？？</span></div>
       ${probHTML(FINAL)}
       ${FINAL.hints.map((h,k)=>`<details class="hint card"><summary><span class="chev"></span>ヒント${k+1}</summary><p>${esc(h)}</p></details>`).join("")}</div>`;
 }
-const unlockHTML = () => `<div class="pill-red">番号のないナゾが登場！</div>
+const unlockHTML = () => `<div class="pill-red">No.？？が登場！</div>
   <div class="big sm">ふしぎなナゾを<br>見つけた！</div>
   <div class="rank-story">${esc(FINAL.unlockStory)}</div>`;
 
@@ -462,7 +462,7 @@ document.getElementById("form").onsubmit = e => {
   queue = [];
   const isFinal = finalOpen() && FINAL.answers.some(a => norm(a) === v);
   if (isFinal && finalSolved) {
-    open(`<div class="big sm">このナゾは<br>すでに解決済み</div><p class="sub">番号のないナゾ</p>`);
+    open(`<div class="big sm">このナゾは<br>すでに解決済み</div><p class="sub">No.？？</p>`);
   } else if (isFinal) {
     finalSolved = true; saveFinal(); render();
     const after = rankOf(solved.size);
