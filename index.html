@@ -473,7 +473,7 @@ document.getElementById("form").onsubmit = e => {
       ${ph("探偵認定証")}
       <div class="sns">${shareHTML()}</div>`);
     if (after.name !== "一人前探偵" && after.story) queue.push(rankHTML(after));
-    open(`<div class="big">正解！</div>${finalKaisetsu()}<button class="next-btn" type="button">つづきを見る</button>`);
+    open(`<div class="big">正解！</div>${finalKaisetsu()}`);
   } else if (i < 0) {
     open(`<div class="big">ちがうようだ…</div><p class="sub">もう一度考えてみよう。</p>`);
   } else if (solved.has(i)) {
@@ -487,8 +487,7 @@ document.getElementById("form").onsubmit = e => {
     const unlocked = solved.size === FINAL_UNLOCK && !finalSolved;
     if (unlocked) queue.push(unlockHTML());
     open(`<div class="big">正解！</div>
-      ${kaisetsuHTML(CASES[i])}
-      ${up || unlocked ? `<button class="next-btn" type="button">つづきを見る</button>` : ""}`);
+      ${kaisetsuHTML(CASES[i])}`);
   }
   input.value = ""; input.blur();
 };
