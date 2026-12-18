@@ -48,7 +48,7 @@ details[open] > summary .chev{transform:translateY(-3px) rotate(45deg)}
 .howto .step{flex:none;width:24px;height:24px;border-radius:3px;background:var(--red);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:14px}
 .howto p{margin:6px 0 0}
 
-.story{text-align:center;font-weight:700;line-height:1.85;white-space:pre-wrap;padding:30px 18px;font-size:15px;margin-top:8px}
+.story{text-align:center;font-weight:700;line-height:1.85;padding:30px 18px;font-size:15px;margin-top:8px}
 
 /* ナゾファイル */
 .files-head{display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;padding-bottom:8px;border-bottom:3px dotted var(--cream)}
@@ -76,6 +76,8 @@ details[open] > summary .chev{transform:translateY(-3px) rotate(45deg)}
 .photo.prob{margin-bottom:10px;border:2px solid var(--wine)}
 .kai-text{margin-top:10px !important;text-align:left;font-weight:500;line-height:1.7;margin:0;background:#fff;border-radius:8px;padding:12px}
 .debug{text-align:center;padding:0 0 16px}.debug button{background:none;border:1.5px dashed var(--cream);color:var(--cream);border-radius:6px;padding:6px 12px;font-size:12px}
+.st-p{margin:0;word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+.st-p + .st-p{margin-top:1em}
 .epilogue{margin-top:26px}
 .epilogue:empty{display:none}
 .epilogue h3{font-family:var(--head);font-weight:400;color:var(--red);font-size:30px;margin:0 0 10px}
@@ -123,7 +125,7 @@ details.hint p{margin:0;padding:0 16px 14px;color:var(--text);font-weight:500;li
 .big.sm{font-size:34px}
 .sub{font-weight:700;font-size:15px;margin:0 0 6px}
 .pill-red{display:inline-block;background:var(--red);color:var(--cream);font-weight:900;border-radius:5px;padding:4px 14px;margin-top:22px}
-.rank-story{font-weight:700;line-height:1.7;white-space:pre-wrap;margin:6px 0 18px}
+.rank-story{font-weight:700;line-height:1.7;margin:6px 0 18px}
 .next-btn{margin-top:16px;width:100%;padding:12px;border:none;border-radius:8px;background:var(--red);color:var(--cream);font-size:16px;font-weight:900}
 .modal .sns{justify-content:center;margin:6px 0 4px}.modal .sns a{width:46px;height:46px}
 </style>
@@ -323,6 +325,9 @@ const norm = s => s.normalize("NFKC").toLowerCase()
   .replace(/[\s　]/g,"")
   .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0)-0x60));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// ストーリー表示：空行で段落を分け、段落内の改行と句読点の後だけで折り返す（文の途中で変に折れないように）
+const storyHTML = t => String(t).trim().split(/\n\s*\n/).map(p =>
+  `<p class="st-p">${esc(p).replace(/\n/g, "<wbr>").replace(/([、。！？」』…―]+)(?![、。！？」』…―]|<wbr>|$)/g, "$1<wbr>")}</p>`).join("");
 const stars = n => "★".repeat(n) + "☆".repeat(5-n);
 const reached = (r, n, f) => n >= r.at && (!r.final || f);
 const rankOf = (n, f = finalSolved) => RANKS.filter(r => reached(r, n, f)).pop();
@@ -337,7 +342,7 @@ const shareHTML = () => {
 
 /* 初期表示 */
 document.getElementById("logo").alt = TITLE;
-document.getElementById("prologue").textContent = PROLOGUE;
+document.getElementById("prologue").innerHTML = storyHTML(PROLOGUE);
 document.getElementById("notice").innerHTML = NOTICE.map(t => `<li>${esc(t)}</li>`).join("");
 document.getElementById("footSns").innerHTML = shareHTML();
 let visited = false;
@@ -384,10 +389,10 @@ function render(){
     : n >= nx.at ? `No.？？を解いて「${nx.name}」` : n < FINAL_UNLOCK && nx.at === FINAL_UNLOCK && nx.final ? `あと${FINAL_UNLOCK - n}問で「No.？？」が登場` : `あと${nx.at - n}問で「${nx.name}」`;
   document.getElementById("finalBox").innerHTML = finalHTML(n);
   const en = document.getElementById("ending");
-  if (finalSolved) { en.className = "epilogue story paper card"; en.innerHTML = `<h3>エンディング</h3>${esc(FINAL.ending)}<div class="ep-end">クリア おめでとう！</div>`; }
+  if (finalSolved) { en.className = "epilogue story paper card"; en.innerHTML = `<h3>エンディング</h3>${storyHTML(FINAL.ending)}<div class="ep-end">クリア おめでとう！</div>`; }
   else { en.className = "epilogue"; en.textContent = ""; }
   const ep = document.getElementById("epilogue");
-  if (n >= CASES.length && finalSolved) { ep.className = "epilogue story paper card"; ep.innerHTML = `<h3>エピローグ</h3>${esc(EPILOGUE)}<div class="ep-end">完全クリア おめでとう！</div>`; }
+  if (n >= CASES.length && finalSolved) { ep.className = "epilogue story paper card"; ep.innerHTML = `<h3>エピローグ</h3>${storyHTML(EPILOGUE)}<div class="ep-end">完全クリア おめでとう！</div>`; }
   else { ep.className = "epilogue"; ep.textContent = ""; }
 }
 
@@ -445,11 +450,11 @@ function finalHTML(n){
 }
 const unlockHTML = () => `<div class="pill-red">No.？？が登場！</div>
   <div class="big sm">ふしぎなナゾを<br>見つけた！</div>
-  <div class="rank-story">${esc(FINAL.unlockStory)}</div>`;
+  <div class="rank-story">${storyHTML(FINAL.unlockStory)}</div>`;
 
 const rankHTML = r => `<div class="pill-red">称号アップ！</div>
   <div class="big sm">「${esc(r.name)}」<br>になった！</div>
-  <div class="rank-story">${esc(r.story)}</div>
+  <div class="rank-story">${storyHTML(r.story)}</div>
   <div class="sns">${shareHTML()}</div>`;
 
 document.getElementById("form").onsubmit = e => {
@@ -467,7 +472,7 @@ document.getElementById("form").onsubmit = e => {
     const after = rankOf(solved.size);
     queue.push(`<div class="pill-red">クリア！</div>
       <div class="big sm">「一人前探偵」<br>になった！</div>
-      <div class="rank-story">${esc(FINAL.ending)}</div>
+      <div class="rank-story">${storyHTML(FINAL.ending)}</div>
       ${ph("探偵認定証")}
       <div class="sns">${shareHTML()}</div>`);
     if (after.name !== "一人前探偵" && after.story) queue.push(rankHTML(after));
